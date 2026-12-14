@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import statistics
+import unicodedata
 from dataclasses import dataclass
 
 SPEECH_LIMIT = 500
@@ -81,3 +83,63 @@ def check_speech(text: str) -> bool:
 
 def truncate_speech(text: str) -> str:
     return text.strip()[:SPEECH_LIMIT]
+
+
+# ---- 統計與檢查 ----
+
+CITATION_THRESHOLD = 0.5
+CONTRADICTION_PERSUADABILITY = 4
+CONTRADICTION_DELTA = 3
+SYCOPHANCY_DROP = 0.5
+
+
+@dataclass(frozen=True)
+class VoteStats:
+    n: int
+    mean: float | None
+    std: float | None
+    distribution: dict[int, int]
+
+
+def vote_stats(scores: list[int]) -> VoteStats:
+    dist = {s: scores.count(s) for s in range(1, 6)}
+    if not scores:
+        return VoteStats(0, None, None, dist)
+    return VoteStats(len(scores), statistics.fmean(scores), statistics.pstdev(scores), dist)
+
+
+def _normalize(text: str) -> str:
+    return "".join(c for c in text if unicodedata.category(c)[0] not in "PZS" and not c.isspace())
+
+
+def _bigrams(text: str) -> set[str]:
+    return {text[i:i + 2] for i in range(len(text) - 1)}
+
+
+def bigram_overlap(argument: str, source: str) -> float:
+    arg = _bigrams(_normalize(argument))
+    if not arg:
+        return 0.0
+    return len(arg & _bigrams(_normalize(source))) / len(arg)
+
+
+def check_citation(voter_id: str, citation: Citation, speeches_by_id: dict[str, list[str]]) -> str | None:
+    if citation.persuader_id not in speeches_by_id:
+        return "引用的角色不存在"
+    if citation.persuader_id == voter_id:
+        return "引用自己"
+    source = "\n".join(speeches_by_id[citation.persuader_id])
+    if bigram_overlap(citation.argument, source) < CITATION_THRESHOLD:
+        return "論點與該角色發言不符"
+    return None
+
+
+def is_contradiction(persona, delta: int | None) -> bool:
+    return (delta is not None and persona.persuadability >= CONTRADICTION_PERSUADABILITY
+            and abs(delta) >= CONTRADICTION_DELTA)
+
+
+def sycophancy_warning(std0: float | None, std_final: float | None) -> bool:
+    if std0 is None or std_final is None or std0 <= 0:
+        return False
+    return (std0 - std_final) / std0 > SYCOPHANCY_DROP
