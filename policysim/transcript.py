@@ -25,19 +25,24 @@ class Transcript:
     def _load(self) -> None:
         if not self.path.exists():
             return
-        lines = self.path.read_text(encoding="utf-8").splitlines()
+        data = self.path.read_bytes()
+        chunks = data.split(b"\n")  # 只以 LF 分列；回應中的 U+2028 等字元不會被拆開
+        tail = chunks.pop()  # 檔案以換行結尾時為 b""；否則是最後一列（可能寫到一半）
         rows = []
-        for i, line in enumerate(lines):
-            if not line.strip():
+        for i, chunk in enumerate(chunks):
+            if not chunk.strip():
                 continue
             try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError:
-                if i == len(lines) - 1:  # 寫到一半被中斷的最後一列
-                    self.path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
-                                         encoding="utf-8")
-                    break
+                rows.append(json.loads(chunk.decode("utf-8")))
+            except (UnicodeDecodeError, json.JSONDecodeError):
                 raise ValueError(f"{self.path} 第 {i + 1} 列損毀")
+        if tail.strip():
+            try:
+                rows.append(json.loads(tail.decode("utf-8")))
+                repaired = data + b"\n"  # 完整的最後一列只是少了換行
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                repaired = data[: len(data) - len(tail)]  # 寫到一半被中斷：丟掉這一列
+            self.path.write_bytes(repaired)
         for r in rows:
             if r.get("type") == "attempt":
                 self._attempts[(r["key"], r["n"])] = r

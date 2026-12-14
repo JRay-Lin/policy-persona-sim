@@ -62,6 +62,12 @@ def analyze(result: SimResult) -> Analysis:
                 issue = check_citation(p.id, vf.changed_because, speeches)
         elif delta == 0 and vf.changed_because is not None:
             issue = "未改票卻填寫改票理由"
+        elif delta is None and vf is not None and vf.changed_because is not None:
+            cited = vf.changed_because.persuader_id
+            if cited not in speeches:
+                issue = "引用的角色不存在"
+            elif cited == p.id:
+                issue = "引用自己"
         outcomes.append(PersonaOutcome(p, s0, sf, delta, issue, is_contradiction(p, delta)))
     stats0 = vote_stats([o.score0 for o in outcomes if o.score0 is not None])
     stats_f = vote_stats([o.score_final for o in outcomes if o.score_final is not None])

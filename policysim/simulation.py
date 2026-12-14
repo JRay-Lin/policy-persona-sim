@@ -37,7 +37,7 @@ def _parse_personas(text: str, k: int) -> list[Persona]:
     if len(data) < k:
         raise ValueError(f"需要 {k} 個角色，只收到 {len(data)} 個")
     personas = []
-    for d in data:
+    for d in data[:k]:
         missing = [f for f in _PERSONA_FIELDS if f not in d]
         if missing:
             raise ValueError(f"角色缺少欄位：{', '.join(missing)}")
@@ -50,7 +50,7 @@ def _parse_personas(text: str, k: int) -> list[Persona]:
         values = {f: str(d[f]) for f in _PERSONA_FIELDS if f != "persuadability"}
         values["id"] = slugify_id(values["id"])
         personas.append(Persona(**values, persuadability=pers, notes=str(d.get("notes") or "")))
-    return dedupe_ids(personas)[:k]
+    return dedupe_ids(personas)
 
 
 def generate_personas(client, transcript: Transcript, bill: str, k: int, key: str = "personas") -> list[Persona]:

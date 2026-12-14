@@ -43,8 +43,11 @@ def _first_json_object(text: str) -> dict:
 def _parse_score(value) -> int:
     if isinstance(value, bool):
         raise VoteParseError("score 必須是 1 到 5 的整數。")
-    if isinstance(value, str) and value.strip().isdigit():
-        value = int(value.strip())
+    if isinstance(value, str):
+        try:
+            value = int(value.strip())
+        except ValueError:
+            raise VoteParseError("score 必須是 1 到 5 的整數。") from None
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     if not isinstance(value, int) or not 1 <= value <= 5:

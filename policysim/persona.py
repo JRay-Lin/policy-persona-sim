@@ -65,12 +65,15 @@ def slugify_id(raw: str) -> str:
 
 
 def dedupe_ids(personas: list[Persona]) -> list[Persona]:
-    seen: dict[str, int] = {}
+    used: set[str] = set()
     out = []
     for p in personas:
-        count = seen.get(p.id, 0) + 1
-        seen[p.id] = count
-        out.append(p if count == 1 else replace(p, id=f"{p.id}-{count}"))
+        new_id, n = p.id, 1
+        while new_id in used:
+            n += 1
+            new_id = f"{p.id}-{n}"
+        used.add(new_id)
+        out.append(p if new_id == p.id else replace(p, id=new_id))
     return out
 
 

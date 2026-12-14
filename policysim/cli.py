@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -49,7 +50,12 @@ def _bill_title(text: str, fallback: str) -> str:
 
 
 def _save_meta(run_dir: Path, meta: dict) -> None:
-    (run_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp = run_dir / "meta.json.tmp"
+    with tmp.open("w", encoding="utf-8") as f:
+        f.write(json.dumps(meta, ensure_ascii=False, indent=2))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, run_dir / "meta.json")
 
 
 def _check_range(name: str, value: int, lo_hi: tuple[int, int]) -> None:
@@ -85,13 +91,16 @@ def _new_run(args, model: str) -> tuple[Path, dict]:
             "bill_sha256": hashlib.sha256(bill.encode()).hexdigest(), "k_requested": k, "R": R,
             "model": model, "stage": "new", "gen_try": 0, "souls_review": None, "souls_sha256": None,
             "k_actual": None, "started_at": datetime.now().isoformat(timespec="seconds")}
-    _save_meta(run_dir, meta)
     if args.souls:
+        # 先複製並驗證完成，才寫入 meta.json；中途失敗不留下可接續的半成品
         try:
             shutil.copytree(args.souls, run_dir / "souls")
             _load_reviewed(run_dir, meta, "使用既有 SOUL（--souls）")
         except (OSError, ValueError, UsageError) as e:
+            shutil.rmtree(run_dir, ignore_errors=True)
             raise UsageError(f"無法使用 --souls：{e}") from e
+    else:
+        _save_meta(run_dir, meta)
     return run_dir, meta
 
 
@@ -176,6 +185,9 @@ def main(argv: list[str] | None = None, *, client=None, model: str | None = None
             if not (run_dir / "meta.json").exists():
                 raise UsageError(f"{run_dir} 不是模擬輸出資料夾（找不到 meta.json）")
             meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
+            bill_now = (run_dir / "bill.txt").read_text(encoding="utf-8")
+            if hashlib.sha256(bill_now.encode()).hexdigest() != meta["bill_sha256"]:
+                raise UsageError("bill.txt 在模擬開始後被修改過，無法接續（會混用不同版本法案的結果）。")
             if meta["model"] != model:
                 raise UsageError(f"這次模擬使用模型 {meta['model']}，目前設定是 {model}；請改回原模型再接續。")
         print(f"輸出資料夾：{run_dir}")
