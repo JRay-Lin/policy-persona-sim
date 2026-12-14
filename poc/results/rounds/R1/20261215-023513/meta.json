@@ -1,0 +1,15 @@
+{
+  "bill_path": "data/bill_police_art8.pdf",
+  "bill_title": "警察職權行使法第八條條文修正草案",
+  "bill_sha256": "f7d0ed5bfcbf027e59ca939446d29596ec50a45d1f76a926ccbb6dc44d197363",
+  "k_requested": 6,
+  "R": 1,
+  "model": "qwen4-35b-a3b-oq4e-mtp",
+  "stage": "done",
+  "gen_try": 0,
+  "souls_review": "使用既有 SOUL（--souls）",
+  "souls_sha256": "a56ef5da4cab4e85a3b3942dd79aadffcb9c91e3d1a2875f4a1cedf198e075c9",
+  "k_actual": 6,
+  "started_at": "2026-12-15T02:35:13",
+  "finished_at": "2026-12-15T02:39:20"
+}
