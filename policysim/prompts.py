@@ -13,6 +13,8 @@ TAG_ROUND = "【任務：第 {r} 回合討論】"
 TAG_FINAL = "【任務：最終投票】"
 TAG_SUMMARY = "【任務：彙整報告】"
 
+LANG_RULE = "所有輸出一律使用繁體中文與台灣用語，不得出現簡體字。"
+
 _SCALE = "1 = 強烈反對、2 = 反對、3 = 中立、4 = 支持、5 = 強烈支持（對整份法案）"
 
 
@@ -20,7 +22,7 @@ def _system(persona) -> dict[str, str]:
     return {"role": "system", "content": (
         "你正在參與一場政策影響模擬，扮演下面這位社會成員。請完全以他的身分、利益、價值觀、"
         "資訊程度與說話風格思考和發言；不要跳出角色，不要用超出他資訊程度的專業術語，"
-        "也不要假裝自己是中立的專家。以下是他的人設（SOUL），在整場模擬中固定不變：\n\n"
+        "也不要假裝自己是中立的專家。" + LANG_RULE + "以下是他的人設（SOUL），在整場模擬中固定不變：\n\n"
         + persona.to_markdown())}
 
 
@@ -30,7 +32,7 @@ def _bill_block(bill: str) -> str:
 
 def persona_generation(bill: str, k: int) -> list[dict[str, str]]:
     return [
-        {"role": "system", "content": "你是協助政策承辦人做利害關係人分析的研究助理。只輸出 JSON。"},
+        {"role": "system", "content": "你是協助政策承辦人做利害關係人分析的研究助理。只輸出 JSON。" + LANG_RULE},
         {"role": "user", "content": (
             f"{TAG_PERSONAS}\n{_bill_block(bill)}\n"
             f"請找出這份法案會影響到的 {k} 種不同關係人，並為每一種寫一份角色人設。要求：\n"
@@ -92,7 +94,7 @@ def discussion(bill: str, persona, own_vote0, history: str, round_no: int) -> li
 def summary(bill: str, personas, history: str, analysis_text: str) -> list[dict[str, str]]:
     roster = "\n".join(f"- {p.id}：{p.name}" for p in personas)
     return [
-        {"role": "system", "content": "你是協助政策承辦人的分析師，請客觀整理模擬討論的結果，不要替任何一方背書。"},
+        {"role": "system", "content": "你是協助政策承辦人的分析師，請客觀整理模擬討論的結果，不要替任何一方背書。" + LANG_RULE},
         {"role": "user", "content": (
             f"{TAG_SUMMARY}\n{_bill_block(bill)}\n參與模擬的角色：\n{roster}\n\n"
             f"討論紀錄：\n{history}\n\nPython 計算的投票統計與警告：\n{analysis_text}\n\n"

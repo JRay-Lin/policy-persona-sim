@@ -112,3 +112,10 @@ def test_generate_personas_wrong_count_and_dupes(tmp_path):
     fake2 = FakeClient(lambda m: persona_json(["a", "b"]))
     with pytest.raises(ValueError):
         generate_personas(fake2, Transcript(tmp_path / "t2.jsonl"), BILL, k=4)
+
+
+def test_every_prompt_requires_traditional_chinese(tmp_path):
+    fake = FakeClient(make_responder()); t = _t(tmp_path)
+    run_simulation(fake, t, BILL, generate_personas(fake, t, BILL, k=3), R=1)
+    for c in fake.calls:
+        assert "繁體中文" in c[0]["content"]
