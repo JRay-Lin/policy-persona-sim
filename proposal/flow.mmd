@@ -1,0 +1,14 @@
+flowchart TB
+  subgraph S1["① 準備"]
+    direction LR
+    A["法案 PDF"] --> B["AI：提出 k 種關係人<br/>並產生 SOUL 人設"] --> C["人：依檢查清單<br/>確認、增刪 SOUL"]
+  end
+  subgraph S2["② 模擬"]
+    direction LR
+    D["AI：第 0 次投票<br/>（各自獨立）"] --> E["AI：開場發言"] --> F["AI：討論 R 回合<br/>同時發言 ≤ 500 字"] --> G["AI：最終投票<br/>改票須說明被誰說服"]
+  end
+  subgraph S3["③ 分析與決策"]
+    direction LR
+    H["Python：格式、字數、統計<br/>分歧度、引用、人設矛盾"] --> I["AI：彙整報告<br/>（修正方向僅供參考）"] --> J["人：決定是否採納<br/>找真人驗證"]
+  end
+  S1 --> S2 --> S3
