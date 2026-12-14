@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from dataclasses import dataclass
 from typing import Mapping
 
@@ -20,7 +21,7 @@ class Settings:
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     if env is None:
-        load_dotenv()
+        load_dotenv(Path.cwd() / ".env", override=True)
         env = os.environ
     for name in ("OPENAI_BASE_URL", "MODEL"):
         if not env.get(name):
