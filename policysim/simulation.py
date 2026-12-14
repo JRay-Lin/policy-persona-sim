@@ -53,7 +53,7 @@ def _parse_personas(text: str, k: int) -> list[Persona]:
     return dedupe_ids(personas)[:k]
 
 
-def generate_personas(client, transcript: Transcript, bill: str, k: int) -> list[Persona]:
+def generate_personas(client, transcript: Transcript, bill: str, k: int, key: str = "personas") -> list[Persona]:
     def validate(out: str) -> str | None:
         try:
             _parse_personas(out, k)
@@ -61,10 +61,10 @@ def generate_personas(client, transcript: Transcript, bill: str, k: int) -> list
             return str(e)
         return None
 
-    out, _ = transcript.call_step(client, "personas", prompts.persona_generation(bill, k), validate)
+    out, _ = transcript.call_step(client, key, prompts.persona_generation(bill, k), validate)
     personas = _parse_personas(out, k)  # 三次都失敗時在這裡丟出 ValueError
-    if transcript.done("personas") is None:
-        transcript.record_done("personas", output=out, flags=[])
+    if transcript.done(key) is None:
+        transcript.record_done(key, output=out, flags=[])
     return personas
 
 
