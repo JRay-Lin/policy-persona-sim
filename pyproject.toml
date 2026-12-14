@@ -1,0 +1,25 @@
+[project]
+name = "policysim"
+version = "0.1.0"
+description = "政策多角色模擬器：讓多個 AI 角色對法案投票、討論、再投票"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=1.40",
+    "pypdf>=4.0",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+policysim = "policysim.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
