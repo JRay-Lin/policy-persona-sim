@@ -71,7 +71,7 @@ def add_table(doc, rows):
 def build(src=SRC, out=OUT):
     doc = Document()
     style_doc(doc)
-    repo = os.environ.get("REPO_URL", "（GitHub 連結待補）")
+    repo = os.environ.get("REPO_URL", "https://github.com/JRay-Lin/policy-persona-sim")
     lines = src.read_text(encoding="utf-8").replace("{{REPO_URL}}", repo).splitlines()
     i = 0
     while i < len(lines):
